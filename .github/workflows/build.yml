@@ -12,22 +12,28 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Accept licenses
-        run: |
-          export ANDROID_HOME=/usr/local/lib/android/sdk
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-33" "ndk;25.2.9519653" || true
       - name: Install deps
         run: |
           sudo apt update
           sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
           pip install --upgrade buildozer==1.5.0 cython==0.29.36
-      - name: Build
+      - name: Build 1 - telecharge SDK
+        run: buildozer -v android debug || true
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
+      - name: Accept licenses dans dossier Buildozer
+        run: |
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          ls $SDK/cmdline-tools/
+          yes | $SDK/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          yes | $SDK/cmdline-tools/latest/bin/sdkmanager "build-tools;38.0.0-rc2" || true
+          mkdir -p $SDK/licenses
+          echo "8933bad161af4178b1185d1a37fbf41ea5269c" > $SDK/licenses/android-sdk-license
+          echo "d56f5187479451eabf01fb78af6dfcb131a563" >> $SDK/licenses/android-sdk-license
+      - name: Build 2 - vrai build
         run: buildozer -v android debug
         env:
           JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       - uses: actions/upload-artifact@v4
         with:
           name: apk
